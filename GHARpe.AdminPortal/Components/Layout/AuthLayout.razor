@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+
+<div class="auth-page">
+    <!-- Content -->
+    <div class="relative z-10 min-h-screen flex items-center justify-center p-4">
+        @Body
+    </div>
+</div>
+
+<!-- Blazor Error UI -->
+<div id="blazor-error-ui" class="fixed inset-0 bg-red-600 text-white z-50 flex items-center justify-center hidden">
+    <div class="text-center">
+        <h2 class="text-xl font-bold mb-4">An unhandled error has occurred.</h2>
+        <a href="" class="bg-white text-red-600 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors">Reload</a>
+        <a class="dismiss ml-4 bg-gray-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-600 transition-colors cursor-pointer">🗙</a>
+    </div>
+</div> 

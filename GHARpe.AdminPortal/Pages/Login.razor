@@ -1,0 +1,175 @@
+@page "/login"
+@layout AuthLayout
+@using GHARpe.Shared.DTOs
+@using Microsoft.AspNetCore.Components
+@using Microsoft.JSInterop
+@using GHARpe.AdminPortal.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@inject GHARpe.AdminPortal.Services.AuthenticationStateProvider AuthStateProvider
+@inject IToastService ToastService
+
+<PageTitle>Login - GHARpe</PageTitle>
+
+@if (isCheckingAuth)
+{
+    <div class="text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+        <p class="mt-4 text-gray-600">Checking authentication...</p>
+    </div>
+}
+else
+{
+    <div class="w-full max-w-md">
+        <!-- Logo and Brand -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl mb-4 shadow-lg auth-logo">
+                <img src="/logo.png" alt="GHARpe" class="w-10 h-10" />
+            </div>
+            <h1 class="text-3xl font-bold text-white mb-2 drop-shadow-lg">Welcome Back</h1>
+            <p class="text-white/90 text-lg font-medium drop-shadow-md">Sign in to your GHARpe account</p>
+        </div>
+
+        <!-- Login Card -->
+        <div class="auth-card rounded-2xl p-8">
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-circle text-red-500 mr-3"></i>
+                        <span class="text-red-700 text-sm font-medium">@errorMessage</span>
+                    </div>
+                </div>
+            }
+            
+            <EditForm Model="@loginRequest" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+                
+                <div class="space-y-6">
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-envelope text-gray-400"></i>
+                            </div>
+                            <InputText id="email" 
+                                      class="w-full pl-10 pr-4 py-3 rounded-xl auth-input focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                                      @bind-Value="loginRequest.Email" 
+                                      placeholder="Enter your email" />
+                        </div>
+                        <ValidationMessage For="@(() => loginRequest.Email)" class="text-red-600 text-sm mt-1" />
+                    </div>
+                    
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-lock text-gray-400"></i>
+                            </div>
+                            <InputText type="password" 
+                                      id="password" 
+                                      class="w-full pl-10 pr-4 py-3 rounded-xl auth-input focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                                      @bind-Value="loginRequest.Password" 
+                                      placeholder="Enter your password" />
+                        </div>
+                        <ValidationMessage For="@(() => loginRequest.Password)" class="text-red-600 text-sm mt-1" />
+                    </div>
+                    
+                    <button type="submit" 
+                            disabled="@isLoading"
+                            class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold py-3 px-6 rounded-xl hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed auth-button auth-button-glow focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        @if (isLoading)
+                        {
+                            <div class="flex items-center justify-center">
+                                <i class="fas fa-spinner fa-spin mr-3"></i>
+                                <span>Signing in...</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="flex items-center justify-center">
+                                <i class="fas fa-sign-in-alt mr-3"></i>
+                                <span>Sign In</span>
+                            </div>
+                        }
+                    </button>
+                </div>
+            </EditForm>
+            
+            <div class="mt-8 text-center">
+                <p class="text-gray-600 text-sm">
+                    Contact your administrator to create an account
+                </p>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="text-center mt-8">
+            <p class="text-white/80 text-sm drop-shadow-md">© 2024 GHARpe. All rights reserved.</p>
+        </div>
+    </div>
+}
+
+@code {
+    private LoginRequest loginRequest = new();
+    private string errorMessage = string.Empty;
+    private bool isLoading = false;
+    private bool isCheckingAuth = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Check if user is already authenticated
+        var customAuthProvider = AuthStateProvider as GHARpe.AdminPortal.Services.AuthenticationStateProvider;
+        if (customAuthProvider != null)
+        {
+            await customAuthProvider.InitializeAsync();
+            
+            if (customAuthProvider.IsAuthenticated)
+            {
+                // Redirect to dashboard if already authenticated
+                Navigation.NavigateTo("/", replace: true);
+                return;
+            }
+        }
+        
+        isCheckingAuth = false;
+    }
+
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var authResponse = await ApiService.LoginAsync(loginRequest);
+            
+            if (authResponse?.Success == true)
+            {
+                var customAuthProvider = AuthStateProvider as GHARpe.AdminPortal.Services.AuthenticationStateProvider;
+                if (customAuthProvider != null)
+                {
+                    await customAuthProvider.SetAuthenticationStateAsync(authResponse);
+                }
+                await ToastService.ShowSuccessAsync("Login successful! Welcome back.");
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                errorMessage = authResponse?.Message ?? "Login failed";
+                await ToastService.ShowErrorAsync(authResponse?.Message ?? "Login failed");
+            }
+        }
+        catch 
+        {
+            errorMessage = "An error occurred during login. Please try again.";
+            await ToastService.ShowErrorAsync("An error occurred during login. Please try again.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+} 
