@@ -1,0 +1,659 @@
+@page "/users"
+@using GHARpe.Shared.Models
+@using GHARpe.Shared.DTOs
+@using Microsoft.JSInterop
+@using GHARpe.AdminPortal.Components.Layout
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IApiService ApiService
+@inject IJSRuntime JSRuntime
+@inject GHARpe.AdminPortal.Services.AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@inject IToastService ToastService
+
+@if (isLoadingAuth)
+{
+    <div class="min-h-screen flex items-center justify-center bg-gray-50">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+            <p class="mt-4 text-gray-600">Loading ...</p>
+        </div>
+    </div>
+}
+else if (isAdmin)
+{
+    <div class="max-w-6xl mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">User Management</h1>
+            <p class="text-gray-600">Manage system users and their permissions</p>
+        </div>
+
+        <!-- Add New User Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">Add New User</h2>
+                <button @onclick="ShowAddUserForm" 
+                        class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                    <i class="fas fa-plus mr-2"></i>Add User
+                </button>
+            </div>
+
+            @if (showAddUserForm)
+            {
+                <EditForm Model="@newUser" OnValidSubmit="AddUser" Context="formContext">
+                    <DataAnnotationsValidator />
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="fullName" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                            <InputText id="fullName" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                      @bind-Value="newUser.FullName" 
+                                      placeholder="Enter full name" />
+                            <ValidationMessage For="@(() => newUser.FullName)" class="text-red-600 text-sm" />
+                        </div>
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <InputText id="email" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                      @bind-Value="newUser.Email" 
+                                      placeholder="Enter email address" />
+                            <ValidationMessage For="@(() => newUser.Email)" class="text-red-600 text-sm" />
+                        </div>
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <InputText type="password" 
+                                      id="password" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                      @bind-Value="newUser.Password" 
+                                      placeholder="Enter password" />
+                            <ValidationMessage For="@(() => newUser.Password)" class="text-red-600 text-sm" />
+                        </div>
+                        <div>
+                            <label for="role" class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                            <InputSelect id="role" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                        @bind-Value="newUser.Role">
+                                <option value="">Select role</option>
+                                <option value="User">User</option>
+                                <option value="Admin">Admin</option>
+                            </InputSelect>
+                            <ValidationMessage For="@(() => newUser.Role)" class="text-red-600 text-sm" />
+                        </div>
+                    </div>
+                    <div class="flex space-x-3 mt-4">
+                        <button type="submit" 
+                                disabled="@isAddingUser"
+                                class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            @if (isAddingUser)
+                            {
+                                <i class="fas fa-spinner fa-spin mr-2"></i>
+                                <span>Adding...</span>
+                            }
+                            else
+                            {
+                                <i class="fas fa-save mr-2"></i>
+                                <span>Add User</span>
+                            }
+                        </button>
+                        <button type="button" 
+                                @onclick="CancelAddUser"
+                                class="bg-gray-300 hover:bg-gray-400 text-gray-700 px-6 py-2 rounded-lg font-medium transition-colors">
+                            Cancel
+                        </button>
+                    </div>
+                </EditForm>
+            }
+        </div>
+
+        <!-- Edit User Section -->
+        @if (showEditUserForm && editingUser != null)
+        {
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-gray-900">Edit User</h2>
+                    <button @onclick="CancelEditUser" 
+                            class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <EditForm Model="@editingUser" OnValidSubmit="UpdateUser" Context="formContext">
+                    <DataAnnotationsValidator />
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="editFullName" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                            <InputText id="editFullName" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                      @bind-Value="editingUser.FullName" 
+                                      placeholder="Enter full name" />
+                            <ValidationMessage For="@(() => editingUser.FullName)" class="text-red-600 text-sm" />
+                        </div>
+                        <div>
+                            <label for="editEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <InputText id="editEmail" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                      @bind-Value="editingUser.Email" 
+                                      placeholder="Enter email address" />
+                            <ValidationMessage For="@(() => editingUser.Email)" class="text-red-600 text-sm" />
+                        </div>
+                        <div>
+                            <label for="editPassword" class="block text-sm font-medium text-gray-700 mb-1">Password (leave blank to keep current)</label>
+                            <InputText type="password" 
+                                      id="editPassword" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                      @bind-Value="editingUser.Password" 
+                                      placeholder="Enter new password (optional)" />
+                            <ValidationMessage For="@(() => editingUser.Password)" class="text-red-600 text-sm" />
+                        </div>
+                        <div>
+                            <label for="editRole" class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                            <InputSelect id="editRole" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
+                                        @bind-Value="editingUser.Role">
+                                <option value="">Select role</option>
+                                <option value="User">User</option>
+                                <option value="Admin">Admin</option>
+                            </InputSelect>
+                            <ValidationMessage For="@(() => editingUser.Role)" class="text-red-600 text-sm" />
+                        </div>
+                    </div>
+                    <div class="flex space-x-3 mt-4">
+                        <button type="submit" 
+                                disabled="@isUpdatingUser"
+                                class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            @if (isUpdatingUser)
+                            {
+                                <i class="fas fa-spinner fa-spin mr-2"></i>
+                                <span>Updating...</span>
+                            }
+                            else
+                            {
+                                <i class="fas fa-save mr-2"></i>
+                                <span>Update User</span>
+                            }
+                        </button>
+                        <button type="button" 
+                                @onclick="CancelEditUser"
+                                class="bg-gray-300 hover:bg-gray-400 text-gray-700 px-6 py-2 rounded-lg font-medium transition-colors">
+                            Cancel
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        }
+
+        <!-- Users List -->
+        <div class="bg-white rounded-lg shadow-md">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-semibold text-gray-900">System Users</h2>
+                    <div class="flex items-center space-x-2">
+                        @if (isLoadingUsers)
+                        {
+                            <i class="fas fa-spinner fa-spin text-primary-600"></i>
+                        }
+                        <button @onclick="LoadUsers" class="text-primary-600 hover:text-primary-900">
+                            <i class="fas fa-refresh"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            @if (loadError != null)
+            {
+                <div class="p-6 text-center">
+                    <div class="text-red-600 mb-2">
+                        <i class="fas fa-exclamation-circle"></i>
+                        @loadError
+                    </div>
+                    <button @onclick="LoadUsers" class="text-primary-600 hover:text-primary-900">
+                        Try Again
+                    </button>
+                </div>
+            }
+            else if (users == null || !users.Any())
+            {
+                <div class="p-6 text-center">
+                    <i class="fas fa-users text-4xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">No users found</p>
+                </div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                                <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Last Login</th>
+                                <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @foreach (var user in users)
+                            {
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                                                <i class="fas fa-user text-primary-600"></i>
+                                            </div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900">@user.FullName</div>
+                                                <div class="text-sm text-gray-500">@user.Email</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full @GetRoleBadgeClass(user.Role)">
+                                            @user.Role
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full @GetStatusBadgeClass(user.IsActive)">
+                                            @(user.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">
+                                        @(user.LastLoginAt?.ToString("MMM dd, yyyy HH:mm") ?? "Never")
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                                        <div class="flex justify-center space-x-2">
+                                            @if (user.Id != currentUserId)
+                                            {
+                                                <button @onclick="() => EditUser(user)" 
+                                                        class="text-blue-600 hover:text-blue-900" 
+                                                        title="Edit User">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button @onclick="() => ToggleUserStatus(user.Id, user.IsActive)" 
+                                                        class="text-blue-600 hover:text-blue-900" 
+                                                        title="@(user.IsActive ? "Deactivate" : "Activate")">
+                                                    <i class="fas @(user.IsActive ? "fa-user-slash" : "fa-user-check")"></i>
+                                                </button>
+                                                <button @onclick="() => DeleteUser(user.Id)" 
+                                                        class="text-red-600 hover:text-red-900" 
+                                                        title="Delete User">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                                <button @onclick="() => ShowResetPasswordModal(user)"
+                                                        class="text-green-600 hover:text-green-900"
+                                                        title="Reset Password">
+                                                    <i class="fas fa-key"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-gray-400 text-xs">Current User</span>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="min-h-screen flex items-center justify-center bg-gray-50">
+        <div class="text-center">
+            <div class="text-red-600 mb-4">
+                <i class="fas fa-exclamation-triangle text-6xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">Access Denied</h2>
+            <p class="text-gray-600 mb-4">You don't have permission to access the Users page.</p>
+            <button @onclick="GoToDashboard" class="bg-primary-600 text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition-colors">
+                Go to Dashboard
+            </button>
+        </div>
+    </div>
+}
+
+@if (showResetPasswordModal)
+{
+    <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Reset Password for @selectedUser?.FullName</h3>
+                <div class="mt-2 px-7 py-3">
+                    <EditForm Model="@resetPasswordRequest" OnValidSubmit="HandleResetPassword">
+                        <DataAnnotationsValidator />
+                        <div class="space-y-4">
+                            <div>
+                                <label for="new-password" class="block text-sm font-medium text-gray-700 text-left">New Password</label>
+                                <InputText id="new-password" type="password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" @bind-Value="resetPasswordRequest.NewPassword" />
+                                <ValidationMessage For="@(() => resetPasswordRequest.NewPassword)" />
+                            </div>
+                            <div>
+                                <label for="confirm-password" class="block text-sm font-medium text-gray-700 text-left">Confirm New Password</label>
+                                <InputText id="confirm-password" type="password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" @bind-Value="resetPasswordRequest.ConfirmPassword" />
+                                <ValidationMessage For="@(() => resetPasswordRequest.ConfirmPassword)" />
+                            </div>
+                        </div>
+                        <div class="items-center px-4 py-3">
+                            <button type="submit" class="px-4 py-2 bg-primary-600 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                Reset Password
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+                <div class="items-center px-4 py-3">
+                    <button @onclick="() => showResetPasswordModal = false" class="px-4 py-2 bg-gray-300 text-gray-800 text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<UserInfo>? users;
+    private bool isLoadingUsers = true;
+    private bool isAddingUser = false;
+    private bool isUpdatingUser = false;
+    private bool showAddUserForm = false;
+    private bool showEditUserForm = false;
+    private UserForm? newUser = null;
+    private UserForm? editingUser = null;
+    private int editingUserId = 0;
+    private string? loadError = null;
+    private bool isAdmin = false;
+    private int currentUserId = 0;
+    private bool isLoadingAuth = true;
+    private bool showResetPasswordModal = false;
+    private UserInfo? selectedUser;
+    private ResetPasswordRequest resetPasswordRequest = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Check authentication state
+        try
+        {
+            isAdmin = AuthStateProvider.IsAdmin;
+        }
+        catch
+        {
+            // Handle case where authentication state is not available during SSR
+            isAdmin = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                // Ensure authentication state is initialized
+                await AuthStateProvider.InitializeAsync();
+                
+                // Update admin status
+                isAdmin = AuthStateProvider.IsAdmin;
+                
+                if (isAdmin)
+                {
+                    await LoadUsers();
+                    currentUserId = AuthStateProvider.CurrentUser?.Id ?? 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Handle any errors during initialization
+                Console.WriteLine($"Error during authentication initialization: {ex.Message}");
+            }
+            finally
+            {
+                // Always set loading to false, even if there's an error
+                isLoadingAuth = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task LoadUsers()
+    {
+        try
+        {
+            isLoadingUsers = true;
+            loadError = null;
+            StateHasChanged();
+            
+            users = await ApiService.GetUsersAsync();
+            
+            if (users == null)
+            {
+                loadError = "Failed to load users. Please try again.";
+                await ToastService.ShowErrorAsync("Failed to load users. Please try again.");
+            }
+        }
+        catch
+        {
+            loadError = "An error occurred while loading users.";
+            await ToastService.ShowErrorAsync("An error occurred while loading users.");
+        }
+        finally
+        {
+            isLoadingUsers = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowAddUserForm()
+    {
+        newUser = new UserForm();
+        showAddUserForm = true;
+        showEditUserForm = false; // Hide edit form if open
+    }
+
+    private void CancelAddUser()
+    {
+        showAddUserForm = false;
+        newUser = null;
+    }
+
+    private async Task AddUser()
+    {
+        if (newUser == null) return;
+        
+        try
+        {
+            isAddingUser = true;
+            StateHasChanged();
+
+            var success = await ApiService.CreateUserAsync(newUser);
+            if (success)
+            {
+                await LoadUsers();
+                showAddUserForm = false;
+                newUser = null;
+                await ToastService.ShowSuccessAsync("User added successfully!");
+            }
+            else
+            {
+                // Handle specific error messages if needed, e.g., username/email already exists
+                // For now, we'll just show a generic error.
+                loadError = "Failed to add user. Username or email may already be in use.";
+                await ToastService.ShowErrorAsync("Failed to add user. Username or email may already be in use.");
+            }
+        }
+        catch
+        {
+            loadError = "An error occurred while adding user.";
+            await ToastService.ShowErrorAsync("An error occurred while adding user.");
+        }
+        finally
+        {
+            isAddingUser = false;
+            StateHasChanged();
+        }
+    }
+
+    private void EditUser(UserInfo user)
+    {
+        editingUser = new UserForm
+        {
+            FullName = user.FullName,
+            Email = user.Email,
+            Role = user.Role,
+            Password = null // Set to null for editing to indicate no password change
+        };
+        editingUserId = user.Id;
+        showEditUserForm = true;
+        showAddUserForm = false; // Hide add form if open
+    }
+
+    private void CancelEditUser()
+    {
+        showEditUserForm = false;
+        editingUser = null;
+        editingUserId = 0;
+    }
+
+    private async Task UpdateUser()
+    {
+        if (editingUser == null) return;
+        
+        try
+        {
+            isUpdatingUser = true;
+            StateHasChanged();
+
+            var success = await ApiService.UpdateUserAsync(editingUserId, editingUser);
+            if (success)
+            {
+                await LoadUsers();
+                showEditUserForm = false;
+                editingUser = null;
+                editingUserId = 0;
+                await ToastService.ShowSuccessAsync("User updated successfully!");
+            }
+            else
+            {
+                loadError = "Failed to update user. Please check the information and try again.";
+                await ToastService.ShowErrorAsync("Failed to update user. Please check the information and try again.");
+            }
+        }
+        catch
+        {
+            loadError = "An error occurred while updating user.";
+            await ToastService.ShowErrorAsync("An error occurred while updating user.");
+        }
+        finally
+        {
+            isUpdatingUser = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleUserStatus(int userId, bool isActive)
+    {
+        try
+        {
+            loadError = "";
+            // Assuming ApiService has a method for this
+            var success = await ApiService.ToggleUserStatusAsync(userId);
+            if (success)
+            {
+                await LoadUsers();
+                await ToastService.ShowSuccessAsync($"User {(isActive ? "deactivated" : "activated")} successfully!");
+            }
+            else
+            {
+                loadError = "Failed to update user status.";
+                await ToastService.ShowErrorAsync("Failed to update user status.");
+            }
+        }
+        catch
+        {
+            loadError = "An error occurred while updating user status.";
+            await ToastService.ShowErrorAsync("An error occurred while updating user status.");
+        }
+    }
+
+    private async Task DeleteUser(int userId)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete this user?");
+        if (confirmed)
+        {
+            try
+            {
+                loadError = "";
+                Console.WriteLine($"Attempting to delete user with ID: {userId}");
+                
+                var success = await ApiService.DeleteUserAsync(userId);
+                Console.WriteLine($"Delete API call result: {success}");
+                
+                if (success)
+                {
+                    // Remove user from local list immediately for better UX
+                    users = users?.Where(u => u.Id != userId).ToList();
+                    StateHasChanged();
+                    
+                    // Reload users to ensure consistency
+                    await LoadUsers();
+                    await ToastService.ShowSuccessAsync("User deleted successfully!");
+                }
+                else
+                {
+                    loadError = "Failed to delete user. The user may not exist or you may not have permission.";
+                    await ToastService.ShowErrorAsync("Failed to delete user. Please check your permissions.");
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Handle business logic errors (like trying to delete the last admin)
+                Console.WriteLine($"Business logic error deleting user: {ex.Message}");
+                loadError = ex.Message;
+                await ToastService.ShowErrorAsync(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error deleting user: {ex.Message}");
+                loadError = $"An error occurred while deleting user: {ex.Message}";
+                await ToastService.ShowErrorAsync($"An error occurred while deleting user: {ex.Message}");
+            }
+        }
+    }
+
+    private string GetRoleBadgeClass(string role)
+    {
+        return role == "Admin" ? "bg-purple-100 text-purple-800" : "bg-gray-100 text-gray-800";
+    }
+
+    private string GetStatusBadgeClass(bool isActive)
+    {
+        return isActive ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800";
+    }
+
+    private void GoToDashboard()
+    {
+        Navigation.NavigateTo("/");
+    }
+
+    private void ShowResetPasswordModal(UserInfo user)
+    {
+        selectedUser = user;
+        resetPasswordRequest = new ResetPasswordRequest { UserId = user.Id };
+        showResetPasswordModal = true;
+    }
+
+    private async Task HandleResetPassword()
+    {
+        var (success, message) = await ApiService.ResetPasswordAsync(resetPasswordRequest);
+        if (success)
+        {
+            showResetPasswordModal = false;
+            await ToastService.ShowSuccessAsync("Password reset successfully!");
+        }
+        else
+        {
+            await ToastService.ShowErrorAsync($"Failed to reset password: {message}");
+        }
+    }
+}
