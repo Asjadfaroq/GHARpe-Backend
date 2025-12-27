@@ -1,0 +1,683 @@
+/* Custom styles for OTP Scraper Dashboard */
+
+/* Smooth scrolling */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Blazor error UI */
+#blazor-error-ui {
+    display: none;
+}
+
+/* Loading animations */
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: .5;
+    }
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Custom focus styles */
+.focus-ring:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #3b82f6;
+}
+
+/* Remove default focus outlines and add custom ones */
+*:focus {
+    outline: none;
+}
+
+/* Custom focus ring for interactive elements */
+button:focus,
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Table hover effects */
+.table-hover tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Status indicator animations */
+.status-indicator {
+    animation: status-pulse 2s ease-in-out infinite;
+}
+
+@keyframes status-pulse {
+    0% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+/* Card hover effects */
+.card-hover {
+    transition: all 0.2s ease-in-out;
+}
+
+.card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Button loading states */
+.btn-loading {
+    position: relative;
+    color: transparent;
+}
+
+.btn-loading::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: auto;
+    border: 2px solid transparent;
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: button-loading-spinner 1s ease infinite;
+}
+
+@keyframes button-loading-spinner {
+    from {
+        transform: rotate(0turn);
+    }
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+/* Log container styling */
+.log-container {
+    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.log-entry {
+    padding: 0.25rem 0;
+    border-bottom: 1px solid #374151;
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+/* Responsive design helpers */
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    
+    .sidebar.open {
+        transform: translateX(0);
+    }
+}
+
+/* Dark mode support (if needed in future) */
+@media (prefers-color-scheme: dark) {
+    /* Dark mode styles can be added here */
+}
+
+/* Print styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}
+
+/* Auth page specific styles */
+.auth-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.auth-page::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+    pointer-events: none;
+}
+
+.auth-card {
+    backdrop-filter: blur(20px);
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.auth-input {
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.auth-input:focus {
+    border-color: #3b82f6;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.auth-button {
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.auth-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s;
+}
+
+.auth-button:hover::before {
+    left: 100%;
+}
+
+/* Floating animation for auth page elements */
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+}
+
+/* Highlight new log entries */
+.log-entry-new {
+    background: rgba(59, 130, 246, 0.1);
+    border-left: 3px solid #3b82f6;
+    padding-left: 0.5rem;
+    margin-left: -0.5rem;
+    transition: all 0.3s ease;
+}
+
+.log-entry-new:hover {
+    background: rgba(59, 130, 246, 0.15);
+}
+
+.auth-logo {
+    animation: float 6s ease-in-out infinite;
+}
+
+/* Glow effect for auth buttons */
+.auth-button-glow {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+.auth-button-glow:hover {
+    box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+}
+
+/* Enhanced DataTable Styles */
+.dataTables_wrapper {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.dataTables_filter input {
+    background: white;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+}
+
+.dataTables_filter input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.dataTables_length select {
+    background: white;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+}
+
+.dataTables_length select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.dataTables_paginate .paginate_button {
+    border: none !important;
+    background: #f8fafc !important;
+    color: #6b7280 !important;
+    padding: 0.5rem 0.75rem !important;
+    margin: 0 0.125rem !important;
+    border-radius: 0.375rem !important;
+    transition: all 0.2s ease !important;
+    font-size: 0.875rem !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+
+.dataTables_paginate .paginate_button:hover {
+    background: #e5e7eb !important;
+    color: #374151 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1) !important;
+}
+
+.dataTables_paginate .paginate_button.current {
+    background: #3b82f6 !important;
+    color: white !important;
+    box-shadow: 0 2px 4px 0 rgba(59, 130, 246, 0.3) !important;
+}
+
+.dataTables_paginate .paginate_button.current:hover {
+    background: #2563eb !important;
+    transform: translateY(-1px);
+}
+
+.dataTables_info {
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin-top: 1rem;
+}
+
+/* DataTable button styling */
+.dt-buttons .dt-button {
+    border: none !important;
+    background: #f8fafc !important;
+    color: #6b7280 !important;
+    padding: 0.5rem 0.75rem !important;
+    margin: 0 0.25rem !important;
+    border-radius: 0.5rem !important;
+    transition: all 0.2s ease !important;
+    font-size: 0.875rem !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+
+.dt-buttons .dt-button:hover {
+    background: #e5e7eb !important;
+    color: #374151 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1) !important;
+}
+
+.dt-buttons .dt-button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+
+/* DataTable wrapper styling */
+.dataTables_wrapper {
+    margin-top: 1rem;
+    background: white;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+.dataTables_wrapper .dataTables_filter {
+    margin-bottom: 1rem;
+}
+
+.dataTables_wrapper .dataTables_length {
+    margin-bottom: 1rem;
+}
+
+.dataTables_wrapper .dataTables_info {
+    margin-top: 1rem;
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+.dataTables_wrapper .dataTables_paginate {
+    margin-top: 1rem;
+}
+
+.dataTables_filter {
+    position: relative;
+}
+
+.dataTables_filter::before {
+    content: "\f002";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.dataTables_filter input {
+    padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    background: white;
+    transition: all 0.2s ease;
+    min-width: 250px;
+}
+
+.dataTables_filter input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    background: white;
+}
+
+.dataTables_filter input::placeholder {
+    color: #9ca3af;
+    font-style: italic;
+}
+
+.dataTables_length select {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+}
+
+.dataTables_length select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Ensure sorting arrows are visible */
+.dataTable thead th {
+    position: relative;
+    cursor: pointer;
+}
+
+.dataTable thead th.sorting::after,
+.dataTable thead th.sorting_asc::after,
+.dataTable thead th.sorting_desc::after {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    opacity: 0.5;
+}
+
+.dataTable thead th.sorting::after {
+    content: "\f0dc";
+    color: #9ca3af;
+}
+
+.dataTable thead th.sorting_asc::after {
+    content: "\f0de";
+    color: #3b82f6;
+}
+
+.dataTable thead th.sorting_desc::after {
+    content: "\f0dd";
+    color: #3b82f6;
+}
+
+/* Table row hover effects */
+.dataTable tbody tr {
+    transition: all 0.2s ease;
+}
+
+.dataTable tbody tr:hover {
+    background-color: #f8fafc !important;
+    transform: scale(1.001);
+}
+
+/* Status badges with animations */
+.status-badge {
+    position: relative;
+    overflow: hidden;
+}
+
+.status-badge::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.5s;
+}
+
+.status-badge:hover::before {
+    left: 100%;
+}
+
+/* Responsive table improvements */
+@media (max-width: 768px) {
+    .dataTables_wrapper {
+        font-size: 0.875rem;
+    }
+    
+    .dataTables_filter input,
+    .dataTables_length select {
+        font-size: 0.75rem;
+        padding: 0.375rem 0.5rem;
+    }
+    
+    .dt-buttons .dt-button {
+        padding: 0.375rem !important;
+        font-size: 0.875rem !important;
+    }
+}
+
+/* Toastr Customization for Tailwind Design */
+#toast-container {
+    z-index: 9999;
+}
+
+#toast-container > .toast {
+    background-image: none !important;
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    border: none;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 0.875rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    min-width: 300px;
+    max-width: 400px;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+#toast-container > .toast:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+#toast-container > .toast.toast-success {
+    background-color: #10b981;
+    color: white;
+    border-left: 4px solid #059669;
+}
+
+#toast-container > .toast.toast-error {
+    background-color: #ef4444;
+    color: white;
+    border-left: 4px solid #dc2626;
+}
+
+#toast-container > .toast.toast-info {
+    background-color: #3b82f6;
+    color: white;
+    border-left: 4px solid #2563eb;
+}
+
+#toast-container > .toast.toast-warning {
+    background-color: #f59e0b;
+    color: white;
+    border-left: 4px solid #d97706;
+}
+
+#toast-container > .toast .toast-close-button {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 1.25rem;
+    font-weight: bold;
+    text-shadow: none;
+    opacity: 0.8;
+    transition: opacity 0.2s ease;
+}
+
+#toast-container > .toast .toast-close-button:hover {
+    color: white;
+    opacity: 1;
+}
+
+#toast-container > .toast .toast-message {
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+#toast-container > .toast .toast-title {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+}
+
+/* Toast animations */
+#toast-container > .toast.ng-enter {
+    opacity: 0;
+    transform: translateX(100%);
+}
+
+#toast-container > .toast.ng-enter.ng-enter-active {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+#toast-container > .toast.ng-leave {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+#toast-container > .toast.ng-leave.ng-leave-active {
+    opacity: 0;
+    transform: translateX(100%);
+}
+
+/* Mobile responsive toasts */
+@media (max-width: 768px) {
+    #toast-container > .toast {
+        min-width: 280px;
+        max-width: 320px;
+        font-size: 0.8rem;
+        padding: 0.75rem;
+    }
+    
+    #toast-container > .toast .toast-title {
+        font-size: 0.9rem;
+    }
+} 
+
+.bg-inprogress-100 {
+    background-color: #fff7db !important;
+}
+.text-inprogress-800 {
+    color: #b38600 !important;
+}
+
+.in-progress-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    display: inline-block;
+    border-radius: 9999px;
+    background-color: #fdc000;
+    box-shadow: 0 0 0 2px #fff7db;
+    animation: status-blink 2s ease-in-out infinite;
+}
+
+.open-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    display: inline-block;
+    border-radius: 9999px;
+    background-color: #06b6d4; /* cyan-500 */
+    box-shadow: 0 0 0 2px #e0f2fe; /* cyan-100 */
+}
+
+.completed-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    display: inline-block;
+    border-radius: 9999px;
+    background-color: #10b981; /* emerald-500 */
+    box-shadow: 0 0 0 2px #d1fae5; /* emerald-100 */
+}
+
+@keyframes status-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+} 
