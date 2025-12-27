@@ -88,7 +88,7 @@ The following database changes were made:
 
 ## Configuration
 
-JWT configuration is in `OtpScraper.Api/appsettings.json`:
+JWT configuration is in `GHARpe.Api/appsettings.json`:
 ```json
 {
   "Jwt": {
