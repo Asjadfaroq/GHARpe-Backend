@@ -1,0 +1,26 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+
+# Logs
+logs/
+*.log
+
+# User-specific files
+*.user
+*.userosscache
+*.sln.docstates
+
+# VS Code
+.vscode/
+
+# Mac
+.DS_Store
+
+# Trae
+.trae/
+
+# User database (if local)
+*.db
+*.db-shm
+*.db-wal
