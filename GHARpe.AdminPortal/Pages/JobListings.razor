@@ -1,0 +1,436 @@
+@page "/job-listings"
+@using GHARpe.Shared.Models
+@using GHARpe.Shared.DTOs
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
+@inject IApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@inject GHARpe.AdminPortal.Services.AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Job Listings - GHARpe</PageTitle>
+
+<div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Job Listings</h1>
+            <p class="text-gray-600 mt-1">Manage and view all job postings</p>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <!-- Date From -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Date From</label>
+                <input type="date" @bind="filterDto.DateFrom" @bind:format="yyyy-MM-dd" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+
+            <!-- Date To -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Date To</label>
+                <input type="date" @bind="filterDto.DateTo" @bind:format="yyyy-MM-dd" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+
+
+
+            <!-- Categories -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Categories</label>
+                <select @bind="filterDto.Categories" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">All Categories</option>
+                    @if (categories != null)
+                    {
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.Name">@category.Name</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <!-- Status -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                <select @bind="filterDto.Status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Select an option</option>
+                    @if (jobStatuses != null)
+                    {
+                        @foreach (var status in jobStatuses)
+                        {
+                            <option value="@status.Status">@status.DisplayName</option>
+                        }
+                    }
+                </select>
+            </div>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex space-x-3">
+            <button @onclick="ApplyFilters" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                <i class="fas fa-filter mr-2"></i>Filter
+            </button>
+            <button @onclick="ResetFilters" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                <i class="fas fa-undo mr-2"></i>Reset
+            </button>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+        <!-- Table Header with Search -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Job Listings</h2>
+            <div class="flex items-center space-x-4">
+                <!-- Search Box -->
+                <div class="relative">
+                    <input type="text" @bind="searchTerm" @oninput="OnSearchInput" 
+                           placeholder="Search jobs..." 
+                           class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-64" />
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="flex items-center justify-center py-12">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <span class="ml-3 text-gray-600">Loading jobs...</span>
+            </div>
+        }
+        else if (jobListings?.Jobs?.Any() == true)
+        {
+            <!-- Responsive Table -->
+            <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="w-16 px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                                <th class="w-16 px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Image</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job Details</th>
+                                <th class="w-24 px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Category</th>
+                                <th class="w-32 px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">Posted</th>
+                                <th class="w-16 px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Quotes</th>
+                                <th class="w-24 px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider hidden sm:table-cell">City</th>
+                                <th class="w-28 px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @foreach (var job in jobListings.Jobs)
+                            {
+                                <tr class="hover:bg-gray-50 cursor-pointer" @onclick="() => ViewJobDetails(job.JobId)">
+                                    <!-- Job ID -->
+                                    <td class="px-3 py-4 whitespace-nowrap text-center">
+                                        <span class="text-sm font-medium text-blue-600 hover:text-blue-800">
+                                            #@job.JobId
+                                        </span>
+                                    </td>
+                                    
+                                    <!-- Image -->
+                                    <td class="px-3 py-4 whitespace-nowrap">
+                                        <div class="flex justify-center">
+                                            @if (!string.IsNullOrEmpty(job.ImageUrl))
+                                            {
+                                                <img src="@job.ImageUrl" alt="Job" class="w-12 h-12 rounded-lg object-cover shadow-sm border border-gray-200" />
+                                            }
+                                            else
+                                            {
+                                                <div class="w-12 h-12 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center shadow-sm border border-gray-200">
+                                                    <i class="fas fa-briefcase text-gray-400 text-sm"></i>
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+                                    
+                                    <!-- Job Details (Title + Poster) -->
+                                    <td class="px-4 py-4">
+                                        <div class="max-w-xs">
+                                            <div class="text-sm font-medium text-gray-900 truncate" title="@job.Title">
+                                                @job.Title
+                                            </div>
+                                            <div class="text-xs text-gray-500 truncate mt-1" title="@job.Poster">
+                                                by @job.Poster
+                                            </div>
+                                            <!-- Show category on mobile -->
+                                            <div class="text-xs text-gray-400 mt-1 lg:hidden">
+                                                @job.Category
+                                            </div>
+                                        </div>
+                                    </td>
+                                    
+                                    <!-- Category (Hidden on mobile) -->
+                                    <td class="px-3 py-4 whitespace-nowrap hidden lg:table-cell text-center">
+                                        <span class="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-full">
+                                            @job.Category
+                                        </span>
+                                    </td>
+                                    
+                                    <!-- Posted Date (Hidden on mobile) -->
+                                    <td class="px-3 py-4 whitespace-nowrap hidden md:table-cell text-center">
+                                        <div class="text-xs text-gray-900">
+                                            @job.PostedDate.ToString("MMM dd")
+                                        </div>
+                                        <div class="text-xs text-gray-500">
+                                            @job.PostedDate.ToString("yyyy")
+                                        </div>
+                                    </td>
+                                    
+                                    <!-- Quotes Count -->
+                                    <td class="px-3 py-4 whitespace-nowrap text-center">
+                                        <span class="inline-flex items-center justify-center w-8 h-8 text-sm font-medium @(job.QuotesCount > 0 ? "bg-blue-100 text-blue-800" : "bg-gray-100 text-gray-500") rounded-full">
+                                            @job.QuotesCount
+                                        </span>
+                                    </td>
+                                    
+                                    <!-- City (Hidden on mobile) -->
+                                    <td class="px-3 py-4 whitespace-nowrap hidden sm:table-cell text-center">
+                                        <span class="text-xs text-gray-600">
+                                            @job.City
+                                        </span>
+                                    </td>
+                                    
+                                    <!-- Status -->
+                                    <td class="px-3 py-4 whitespace-nowrap text-center">
+                                        <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full @GetStatusBadgeClass(job.Status)">
+                                            @GetStatusDisplayText(job.Status)
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            <div class="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-700">Show</span>
+                    <select @bind="filterDto.PageSize" @bind:after="() => OnPageSizeChanged()" 
+                            class="px-3 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span class="text-sm text-gray-700">entries</span>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-700">
+                        Showing @((filterDto.Page - 1) * filterDto.PageSize + 1) to @Math.Min(filterDto.Page * filterDto.PageSize, jobListings.TotalCount) of @jobListings.TotalCount results
+                    </span>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <button @onclick="PreviousPage" disabled="@(filterDto.Page <= 1)" 
+                            class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Previous
+                    </button>
+                    
+                    @for (int i = Math.Max(1, filterDto.Page - 2); i <= Math.Min(jobListings.TotalPages, filterDto.Page + 2); i++)
+                    {
+                        var pageNumber = i;
+                        <button @onclick="() => GoToPage(pageNumber)" 
+                                class="px-3 py-1 border rounded text-sm @(pageNumber == filterDto.Page ? "bg-blue-600 text-white border-blue-600" : "border-gray-300 hover:bg-gray-50")">
+                            @pageNumber
+                        </button>
+                    }
+                    
+                    <button @onclick="NextPage" disabled="@(filterDto.Page >= jobListings.TotalPages)" 
+                            class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Next
+                    </button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- Empty State -->
+            <div class="text-center py-12">
+                <i class="fas fa-briefcase text-gray-400 text-4xl mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">No jobs found</h3>
+                <p class="text-gray-600">Try adjusting your filters or search terms.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private JobFilterDto filterDto = new JobFilterDto { Page = 1, PageSize = 10 };
+    private JobListingResponseDto? jobListings;
+    private List<CategoryOptionDto>? categories;
+    private List<JobStatusDto>? jobStatuses;
+
+    private string searchTerm = string.Empty;
+    private bool isLoading = true;
+    private Timer? searchTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadInitialData();
+        await LoadJobs();
+    }
+
+    private async Task LoadInitialData()
+    {
+        try
+        {
+            var categoriesTask = ApiService.GetJobCategoriesAsync();
+            var statusesTask = ApiService.GetJobStatusesAsync();
+            
+            await Task.WhenAll(categoriesTask, statusesTask);
+
+            categories = categoriesTask.Result;
+            jobStatuses = statusesTask.Result;
+            
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading initial data: {ex.Message}");
+        }
+    }
+
+    private async Task LoadJobs()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            // Create filter object for the API call
+            var filter = new JobFilterDto
+            {
+                Page = filterDto.Page > 0 ? filterDto.Page : 1,
+                PageSize = filterDto.PageSize > 0 ? filterDto.PageSize : 10,
+                Search = !string.IsNullOrEmpty(searchTerm) ? searchTerm : null,
+                DateFrom = filterDto.DateFrom,
+                DateTo = filterDto.DateTo,
+
+                Categories = filterDto.Categories,
+                Status = filterDto.Status
+            };
+
+            jobListings = await ApiService.GetJobListingsAsync(filter);
+            
+            if (jobListings == null)
+            {
+                jobListings = new JobListingResponseDto { Jobs = new List<JobListingDto>(), TotalCount = 0, TotalPages = 0 };
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading jobs: {ex.Message}");
+            jobListings = new JobListingResponseDto { Jobs = new List<JobListingDto>(), TotalCount = 0, TotalPages = 0 };
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ApplyFilters()
+    {
+        filterDto.Page = 1; // Reset to first page when applying filters
+        await LoadJobs();
+    }
+
+    private async Task ResetFilters()
+    {
+        filterDto = new JobFilterDto { Page = 1, PageSize = filterDto.PageSize };
+        searchTerm = string.Empty;
+        await LoadJobs();
+    }
+
+    private async Task OnSearchInput(ChangeEventArgs e)
+    {
+        searchTerm = e.Value?.ToString() ?? string.Empty;
+        
+        // Debounce search
+        searchTimer?.Dispose();
+        searchTimer = new Timer(async _ => 
+        {
+            filterDto.Page = 1; // Reset to first page when searching
+            await InvokeAsync(async () => 
+            {
+                await LoadJobs();
+                StateHasChanged();
+            });
+        }, null, 500, Timeout.Infinite);
+    }
+
+    private async Task OnPageSizeChanged()
+    {
+        filterDto.Page = 1; // Reset to first page when changing page size
+        await LoadJobs();
+    }
+
+    private async Task PreviousPage()
+    {
+        if (filterDto.Page > 1)
+        {
+            filterDto.Page--;
+            await LoadJobs();
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (jobListings != null && filterDto.Page < jobListings.TotalPages)
+        {
+            filterDto.Page++;
+            await LoadJobs();
+        }
+    }
+
+    private async Task GoToPage(int page)
+    {
+        filterDto.Page = page;
+        await LoadJobs();
+    }
+
+    private void ViewJobDetails(int jobId)
+    {
+        Navigation.NavigateTo($"/job-details/{jobId}");
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "pending approval" => "bg-yellow-100 text-yellow-800",
+            "accepting quotes" => "bg-green-100 text-green-800",
+            "in progress" => "bg-blue-100 text-blue-800",
+            "completed" => "bg-gray-100 text-gray-800",
+            "cancelled" => "bg-red-100 text-red-800",
+            _ => "bg-gray-100 text-gray-800"
+        };
+    }
+
+    private string GetStatusDisplayText(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "pending approval" => "Pending",
+            "accepting quotes" => "Accepting",
+            "in progress" => "In Progress",
+            "completed" => "Completed",
+            "cancelled" => "Cancelled",
+            _ => status ?? "Unknown"
+        };
+    }
+
+    public void Dispose()
+    {
+        searchTimer?.Dispose();
+    }
+}

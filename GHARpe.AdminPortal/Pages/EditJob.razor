@@ -1,0 +1,235 @@
+@page "/edit-job/{id:int}"
+@using GHARpe.Shared.Models
+@using GHARpe.Shared.DTOs
+@using GHARpe.AdminPortal.Services
+@inject IApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-2xl font-bold text-gray-900">Edit Job</h1>
+                <button @onclick="GoBack" class="text-gray-600 hover:text-gray-800">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Jobs
+                </button>
+            </div>
+
+            @if (isLoading)
+            {
+                <div class="flex justify-center items-center py-12">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                </div>
+            }
+            else if (updateJobDto == null)
+            {
+                <div class="text-center py-12">
+                    <p class="text-gray-600">Job not found.</p>
+                </div>
+            }
+            else
+            {
+                <EditForm Model="updateJobDto" OnValidSubmit="SaveJob">
+                    <DataAnnotationsValidator />
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Basic Information -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Title *</label>
+                            <InputText @bind-Value="updateJobDto.Title" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter job title" />
+                            <ValidationMessage For="@(() => updateJobDto.Title)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Category *</label>
+                            <InputSelect @bind-Value="updateJobDto.CategoryId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">Select a category</option>
+                                @if (categories != null)
+                                {
+                                    @foreach (var category in categories)
+                                    {
+                                        <option value="@category.CategoryId">@category.Name</option>
+                                    }
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => updateJobDto.CategoryId)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status *</label>
+                            <InputSelect @bind-Value="updateJobDto.Status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">Select a status</option>
+                                @foreach (var status in JobListingStatus.AllStatuses)
+                                {
+                                    <option value="@status">@status</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => updateJobDto.Status)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">City</label>
+                            <InputText @bind-Value="updateJobDto.City" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter city" />
+                            <ValidationMessage For="@(() => updateJobDto.City)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <!-- Location Information -->
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Address</label>
+                            <InputText @bind-Value="updateJobDto.Address" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter full address (optional)" />
+                            <ValidationMessage For="@(() => updateJobDto.Address)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                            <InputText @bind-Value="updateJobDto.PhoneNumber" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter phone number (optional)" />
+                            <ValidationMessage For="@(() => updateJobDto.PhoneNumber)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Deadline</label>
+                            <InputDate @bind-Value="updateJobDto.Deadline" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                            <ValidationMessage For="@(() => updateJobDto.Deadline)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Measurements</label>
+                            <InputText @bind-Value="updateJobDto.Measurements" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter measurements (optional)" />
+                            <ValidationMessage For="@(() => updateJobDto.Measurements)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
+                            <InputText @bind-Value="updateJobDto.ImageUrl" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter image URL (optional)" />
+                            <ValidationMessage For="@(() => updateJobDto.ImageUrl)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <!-- Description -->
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                            <InputTextArea @bind-Value="updateJobDto.Description" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="4" placeholder="Enter job description" />
+                            <ValidationMessage For="@(() => updateJobDto.Description)" class="text-red-600 text-sm mt-1" />
+                        </div>
+
+                        <!-- Additional Notes -->
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+                            <InputTextArea @bind-Value="updateJobDto.Notes" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3" placeholder="Enter any additional notes (optional)" />
+                            <ValidationMessage For="@(() => updateJobDto.Notes)" class="text-red-600 text-sm mt-1" />
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end space-x-4 mt-8">
+                        <button type="button" @onclick="GoBack" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </button>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <i class="fas fa-spinner fa-spin mr-2"></i><span>Saving</span>
+                            }
+                            else
+                            {
+                                <i class="fas fa-save mr-2"></i><span>Save</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    
+    private UpdateJobDto? updateJobDto;
+    private List<Category>? categories;
+    private bool isLoading = true;
+    private bool isSaving = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadJobDetails();
+        await LoadCategories();
+        isLoading = false;
+    }
+
+    private async Task LoadJobDetails()
+    {
+        try
+        {
+            var job = await ApiService.GetJobDetailAsync(Id);
+            if (job != null)
+            {
+                updateJobDto = new UpdateJobDto
+                {
+                    Title = job.Title,
+                    Description = job.Description ?? string.Empty,
+                    CategoryId = job.Category.CategoryId,
+                    City = job.City,
+                    ImageUrl = job.ImageUrl,
+                    Status = job.Status,
+                    Address = job.Address,
+                    PhoneNumber = job.PhoneNumber,
+                    Notes = job.Notes,
+                    Measurements = job.Measurements,
+                    Deadline = job.Deadline
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("console.error", $"Error loading job details: {ex.Message}");
+        }
+    }
+
+    private async Task LoadCategories()
+    {
+        try
+        {
+            var categoryOptions = await ApiService.GetJobCategoriesAsync();
+            if (categoryOptions != null)
+            {
+                categories = categoryOptions.Select(c => new Category { CategoryId = c.CategoryId, Name = c.Name }).ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("console.error", $"Error loading categories: {ex.Message}");
+        }
+    }
+
+    private async Task SaveJob()
+    {
+        if (updateJobDto == null) return;
+
+        isSaving = true;
+        try
+        {
+            var success = await ApiService.UpdateJobAsync(Id, updateJobDto);
+            if (success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Job updated successfully!");
+                Navigation.NavigateTo($"/job-details/{Id}");
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Error updating job. Please try again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/job-listings");
+    }
+}
