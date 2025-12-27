@@ -1,0 +1,67 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GHARpe.Api", "GHARpe.Api\GHARpe.Api.csproj", "{5773C65A-9096-43DF-BDF8-2031EE55ACF2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GHARpe.AdminPortal", "GHARpe.AdminPortal\GHARpe.AdminPortal.csproj", "{58FD1128-0327-487E-88E1-376E2FCE4DC7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GHARpe.Shared", "GHARpe.Shared\GHARpe.Shared.csproj", "{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Debug|x64.Build.0 = Debug|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Debug|x86.Build.0 = Debug|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Release|x64.ActiveCfg = Release|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Release|x64.Build.0 = Release|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Release|x86.ActiveCfg = Release|Any CPU
+		{5773C65A-9096-43DF-BDF8-2031EE55ACF2}.Release|x86.Build.0 = Release|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Debug|x64.Build.0 = Debug|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Debug|x86.Build.0 = Debug|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Release|x64.ActiveCfg = Release|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Release|x64.Build.0 = Release|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Release|x86.ActiveCfg = Release|Any CPU
+		{58FD1128-0327-487E-88E1-376E2FCE4DC7}.Release|x86.Build.0 = Release|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Debug|x64.Build.0 = Debug|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Debug|x86.Build.0 = Debug|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Release|x64.ActiveCfg = Release|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Release|x64.Build.0 = Release|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Release|x86.ActiveCfg = Release|Any CPU
+		{3903A68D-05F2-4265-AF03-8D75E6D0FB6E}.Release|x86.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {72EC1E97-D62A-44AF-B211-BBFAE690C691}
+	EndGlobalSection
+EndGlobal
