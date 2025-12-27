@@ -1,0 +1,259 @@
+@page "/"
+@using GHARpe.Shared.Models
+@using GHARpe.Shared.DTOs
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@using GHARpe.AdminPortal.Services
+@using GHARpe.AdminPortal.Components.Layout
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@inject IApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@inject GHARpe.AdminPortal.Services.AuthenticationStateProvider AuthStateProvider
+@inject IToastService ToastService
+
+<PageTitle>Dashboard - GHARpe</PageTitle>
+
+@if (isLoadingAuth)
+{
+    <div class="min-h-screen flex items-center justify-center bg-gray-50">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+            <p class="mt-4 text-gray-600">Loading ...</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="space-y-6">
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">GHARpe Dashboard</h1>
+                <p class="text-gray-600 mt-1">Welcome to your job management portal</p>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-blue-100 rounded-lg mr-3">
+                        <i class="fas fa-briefcase text-blue-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">Total Jobs</p>
+                        <p class="text-2xl font-bold text-gray-900">@(jobStats?.TotalJobs ?? 0)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-green-100 rounded-lg mr-3">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">Active Jobs</p>
+                        <p class="text-2xl font-bold text-gray-900">@(jobStats?.ActiveJobs ?? 0)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-purple-100 rounded-lg mr-3">
+                        <i class="fas fa-users text-purple-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">Categories</p>
+                        <p class="text-2xl font-bold text-gray-900">@(jobStats?.TotalCategories ?? 0)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <button @onclick="@(() => Navigation.NavigateTo("/job-listings"))" 
+                        class="flex items-center space-x-3 p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
+                    <i class="fas fa-list text-blue-600"></i>
+                    <span class="font-medium text-blue-900">View All Jobs</span>
+                </button>
+
+                @if (isAdmin)
+                {
+                    <button @onclick="@(() => Navigation.NavigateTo("/users"))" 
+                            class="flex items-center space-x-3 p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors">
+                        <i class="fas fa-users text-green-600"></i>
+                        <span class="font-medium text-green-900">Manage Users</span>
+                    </button>
+
+                    <button @onclick="@(() => Navigation.NavigateTo("/settings"))" 
+                            class="flex items-center space-x-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors">
+                        <i class="fas fa-cog text-purple-600"></i>
+                        <span class="font-medium text-purple-900">Settings</span>
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- Recent Users -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-semibold text-gray-900">Recent Users</h2>
+                    @if (isAdmin)
+                    {
+                        <button @onclick="@(() => Navigation.NavigateTo("/users"))" 
+                                class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                            View All
+                        </button>
+                    }
+                </div>
+            </div>
+
+            @if (isLoadingUsers)
+            {
+                <div class="p-6 text-center">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+                    <p class="mt-2 text-gray-600">Loading users...</p>
+                </div>
+            }
+            else if (recentUsers == null || !recentUsers.Any())
+            {
+                <div class="p-6 text-center">
+                    <i class="fas fa-users text-4xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">No users found</p>
+                    <p class="text-sm text-gray-400 mt-2">Users will appear here once they register</p>
+                </div>
+            }
+            else
+            {
+                <div class="divide-y divide-gray-200">
+                    @foreach (var user in recentUsers.Take(5))
+                    {
+                        <div class="p-6 hover:bg-gray-50 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3 flex-1">
+                                    <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                                        @if (!string.IsNullOrEmpty(user.AvatarUrl))
+                                        {
+                                            <img src="@user.AvatarUrl" alt="@user.FullName" class="w-10 h-10 rounded-full object-cover" />
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-user text-gray-500"></i>
+                                        }
+                                    </div>
+                                    <div class="flex-1">
+                                        <h3 class="font-medium text-gray-900">@user.FullName</h3>
+                                        <p class="text-sm text-gray-600">@user.Email</p>
+                                        <p class="text-xs text-gray-500 mt-1">Joined @(user.CreatedAt.ToString("MMM dd, yyyy"))</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full @GetUserStatusClass(user.IsActive, user.Role)">
+                                        @user.Role
+                                    </span>
+                                    @if (!user.IsActive)
+                                    {
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">
+                                            Inactive
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private bool isAdmin = false;
+    private bool isLoadingAuth = true;
+    private bool isLoadingUsers = false;
+    private List<UserInfo>? recentUsers;
+    private JobStatsDto? jobStats;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthStateProvider.InitializeAsync();
+
+        if (AuthStateProvider.IsAuthenticated)
+        {
+            isAdmin = AuthStateProvider.IsAdmin;
+            await LoadDashboardData();
+        }
+
+        isLoadingAuth = false;
+    }
+
+    private async Task LoadDashboardData()
+    {
+        try
+        {
+            isLoadingUsers = true;
+            
+            // Load recent users
+            recentUsers = await ApiService.GetRecentUsersAsync(5);
+            
+            // Load job stats for the dashboard cards
+            var filter = new JobFilterDto
+            {
+                Page = 1,
+                PageSize = 10
+            };
+            
+            var jobResponse = await ApiService.GetJobListingsAsync(filter);
+            
+            // Calculate basic stats
+            if (jobResponse?.Jobs != null)
+            {
+                jobStats = new JobStatsDto
+                {
+                    TotalJobs = jobResponse.TotalCount,
+                    ActiveJobs = jobResponse.Jobs.Count(j => j.Status == "Active"),
+                    TotalCategories = jobResponse.Jobs.Select(j => j.Category).Distinct().Count()
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading dashboard data: {ex.Message}");
+        }
+        finally
+        {
+            isLoadingUsers = false;
+            StateHasChanged();
+        }
+    }
+
+    private string GetUserStatusClass(bool isActive, string role)
+    {
+        if (!isActive)
+        {
+            return "bg-gray-100 text-gray-800";
+        }
+        
+        return role?.ToLower() switch
+        {
+            "admin" => "bg-purple-100 text-purple-800",
+            "user" => "bg-blue-100 text-blue-800",
+            _ => "bg-gray-100 text-gray-800"
+        };
+    }
+
+    public class JobStatsDto
+    {
+        public int TotalJobs { get; set; }
+        public int ActiveJobs { get; set; }
+        public int TotalCategories { get; set; }
+    }
+}
