@@ -1,0 +1,24 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle -->
+  <circle cx="32" cy="32" r="30" fill="#1e40af" stroke="#1e3a8a" stroke-width="2"/>
+  
+  <!-- Building/Facility Icon -->
+  <path d="M16 44V24L32 16L48 24V44H16Z" fill="white"/>
+  
+  <!-- Windows -->
+  <rect x="20" y="28" width="4" height="4" fill="#1e40af"/>
+  <rect x="28" y="28" width="4" height="4" fill="#1e40af"/>
+  <rect x="36" y="28" width="4" height="4" fill="#1e40af"/>
+  <rect x="44" y="28" width="4" height="4" fill="#1e40af"/>
+  
+  <rect x="20" y="36" width="4" height="4" fill="#1e40af"/>
+  <rect x="28" y="36" width="4" height="4" fill="#1e40af"/>
+  <rect x="36" y="36" width="4" height="4" fill="#1e40af"/>
+  <rect x="44" y="36" width="4" height="4" fill="#1e40af"/>
+  
+  <!-- Door -->
+  <rect x="30" y="40" width="4" height="4" fill="#1e40af"/>
+  
+  <!-- Roof Detail -->
+  <path d="M32 16L28 20L36 20L32 16Z" fill="#1e3a8a"/>
+</svg> 
