@@ -1,0 +1,268 @@
+@using Microsoft.AspNetCore.Components.Routing
+@using GHARpe.AdminPortal.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@inject NavigationManager NavigationManager
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JSRuntime
+@inherits LayoutComponentBase
+
+<div class="min-h-screen bg-gray-50">
+    <!-- Sidebar -->
+    <div id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out @(sidebarCollapsed ? "-translate-x-full" : "translate-x-0")">
+        <div class="flex items-center justify-center h-16 bg-gradient-to-r from-primary-600 to-primary-700">
+            <div class="flex items-center space-x-3">
+                <img src="/logo.png" alt="Logo" class="w-8 h-8" />
+                <h1 class="text-white font-bold text-xl">GHARpe</h1>
+            </div>
+        </div>
+        
+        <nav class="mt-8 h-[calc(100vh-4rem)]">
+            <div class="flex flex-col h-full px-4">
+                <!-- Main Navigation -->
+                <div class="flex-1 space-y-2">
+                    <div class="space-y-1">
+                        @if (isAdmin)
+                        {
+                            <a href="" class="flex items-center px-4 py-3 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset @GetNavLinkClass("")">
+                                <i class="fas fa-tachometer-alt w-5 h-5 mr-3"></i>
+                                <span class="font-medium">Dashboard</span>
+                            </a>
+                        }
+                        <a href="job-listings" class="flex items-center px-4 py-3 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset @GetNavLinkClass("job-listings")">
+                            <i class="fas fa-database w-5 h-5 mr-3"></i>
+                            <span class="font-medium">Jobs</span>
+                        </a>
+                        
+                        @if (isAdmin)
+                        {
+                            <a href="categories" class="flex items-center px-4 py-3 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset @GetNavLinkClass("categories")">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                </svg>
+                                <span class="font-medium">Categories</span>
+                            </a>
+                            
+                            <a href="users" class="flex items-center px-4 py-3 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset @GetNavLinkClass("users")">
+                                <i class="fas fa-users w-5 h-5 mr-3"></i>
+                                <span class="font-medium">Users</span>
+                            </a>
+                            
+                            <a href="api-logs" class="flex items-center px-4 py-3 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset @GetNavLinkClass("api-logs")">
+                                <i class="fas fa-list-alt w-5 h-5 mr-3"></i>
+                                <span class="font-medium">API Logs</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="my-schedule" class="flex items-center px-4 py-3 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset @GetNavLinkClass("my-schedule")">
+                                <i class="fas fa-calendar-check w-5 h-5 mr-3"></i>
+                                <span class="font-medium">My Schedule</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+                @if (isAdmin)
+                {
+                    <!-- Settings Menu (Sticky to Bottom) -->
+                    <div class="mt-auto pt-4 border-t border-gray-200 pb-4 mb-4">
+                        <div class="space-y-1">
+                            <a href="settings" class="flex items-center px-4 py-3 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset @GetNavLinkClass("settings")">
+                                <i class="fas fa-cog w-5 h-5 mr-3"></i>
+                                <span class="font-medium">Settings</span>
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="@(sidebarCollapsed ? "ml-0" : "ml-64") transition-all duration-300 ease-in-out">
+        <!-- Top Navigation Bar -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center space-x-4">
+                    <!-- Hamburger Menu Button -->
+                    <button @onclick="ToggleSidebar" class="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- User Dropdown -->
+                    <div id="user-dropdown" class="relative" @onclick:stopPropagation="true">
+                        <button @onclick="ToggleUserDropdown" class="flex items-center space-x-2 text-gray-700 hover:text-gray-900 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-lg p-1">
+                            <div class="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-primary-600"></i>
+                            </div>
+                            <span class="text-sm font-medium">@(currentUser?.FullName ?? "User")</span>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        
+                        @if (showUserDropdown)
+                        {
+                            <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                                <div class="px-4 py-2 border-b border-gray-100">
+                                    <div class="text-sm font-medium text-gray-900">@(currentUser?.FullName ?? "User")</div>
+                                    <div class="text-xs text-gray-500">@(currentUser?.Email ?? "")</div>
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full @(isAdmin ? "bg-purple-100 text-purple-800" : "bg-gray-100 text-gray-800")">
+                                            @(isAdmin ? "Admin" : "User")
+                                        </span>
+                                    </div>
+                                </div>
+                                <button @onclick='() => NavigateTo("/change-password")' class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none focus:bg-gray-100">
+                                    <i class="fas fa-key mr-2"></i>
+                                    Change Password
+                                </button>
+                                <button @onclick="Logout" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none focus:bg-gray-100">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>
+                                    Sign Out
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="p-6">
+            @Body
+        </main>
+    </div>
+</div>
+
+<!-- Blazor Error UI -->
+<div id="blazor-error-ui" class="fixed inset-0 bg-red-600 text-white z-50 flex items-center justify-center hidden">
+    <div class="text-center">
+        <h2 class="text-xl font-bold mb-4">An unhandled error has occurred.</h2>
+        <a href="" class="bg-white text-red-600 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors">Reload</a>
+        <a class="dismiss ml-4 bg-gray-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-600 transition-colors cursor-pointer">🗙</a>
+    </div>
+</div>
+
+@code {
+    private string PageTitle { get; set; } = string.Empty;
+    private bool isAdmin = false;
+    private bool showUserDropdown = false;
+    private bool sidebarCollapsed = false;
+    private UserInfo? currentUser;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Set initial page title
+        UpdatePageTitle();
+        
+        // Initialize authentication state
+        await RefreshAuthenticationState();
+    }
+
+    private async Task RefreshAuthenticationState()
+    {
+        try
+        {
+            // Cast to our custom implementation to access custom methods
+            var customAuthProvider = AuthStateProvider as GHARpe.AdminPortal.Services.AuthenticationStateProvider;
+            if (customAuthProvider != null)
+            {
+                // Ensure authentication state is initialized
+                await customAuthProvider.InitializeAsync();
+                
+                // Update local state
+                isAdmin = customAuthProvider.IsAdmin;
+                currentUser = customAuthProvider.CurrentUser;
+            }
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("JavaScript interop calls cannot be issued at this time"))
+        {
+            // We're in SSR mode, skip for now
+            Console.WriteLine("Skipping authentication refresh during SSR");
+        }
+        catch
+        {
+            // Handle case where authentication state is not available during SSR
+            isAdmin = false;
+            currentUser = null;
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdatePageTitle();
+        StateHasChanged();
+    }
+
+    private void UpdatePageTitle()
+    {
+        var uri = NavigationManager.Uri;
+        var path = NavigationManager.ToBaseRelativePath(uri);
+
+        PageTitle = path switch
+        {
+            "" or "index" => "Dashboard",
+            "job-listings" => "Job Listings",
+            "jobs-data" => "Jobs Data",
+            "categories" => "Categories",
+            "my-schedule" => "My Schedule",
+            "settings" => "Settings",
+            var p when p.StartsWith("master-job/") => "Master Job Details",
+            _ => "Dashboard"
+        };
+    }
+
+    private string GetNavLinkClass(string href)
+    {
+        var currentUri = NavigationManager.Uri;
+        var currentPath = NavigationManager.ToBaseRelativePath(currentUri);
+        
+        // Handle root path
+        if (string.IsNullOrEmpty(href) && (string.IsNullOrEmpty(currentPath) || currentPath == "index"))
+        {
+            return "text-blue-700 bg-blue-100 border-r-4 border-blue-600 font-semibold";
+        }
+        
+        // Handle other paths
+        if (!string.IsNullOrEmpty(href) && currentPath.StartsWith(href))
+        {
+            return "text-blue-700 bg-blue-100 border-r-4 border-blue-600 font-semibold";
+        }
+        
+        // Default state
+        return "text-gray-600 hover:bg-gray-100 hover:text-gray-900";
+    }
+    
+    private void NavigateTo(string href)
+    {
+        NavigationManager.NavigateTo(href);
+    }
+
+    private void ToggleUserDropdown()
+    {
+        showUserDropdown = !showUserDropdown;
+    }
+    
+    private void ToggleSidebar()
+    {
+        sidebarCollapsed = !sidebarCollapsed;
+        StateHasChanged();
+    }
+
+    private async Task Logout()
+    {
+        var customAuthProvider = AuthStateProvider as GHARpe.AdminPortal.Services.AuthenticationStateProvider;
+        if (customAuthProvider != null)
+        {
+            await customAuthProvider.ClearAuthenticationStateAsync();
+        }
+        NavigationManager.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

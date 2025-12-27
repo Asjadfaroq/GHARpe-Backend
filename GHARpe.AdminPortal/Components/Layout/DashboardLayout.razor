@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+@using GHARpe.AdminPortal.Services
+@using GHARpe.AdminPortal.Components.Layout
+@inject AuthenticationStateProvider AuthStateProvider
+
+<MainLayout>
+    @ChildContent
+</MainLayout>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+} 
