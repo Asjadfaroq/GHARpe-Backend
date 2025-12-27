@@ -1,0 +1,233 @@
+@page "/settings"
+@using GHARpe.Shared.DTOs
+@using GHARpe.Shared.Models
+@using Microsoft.JSInterop
+@using GHARpe.AdminPortal.Components.Layout
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IApiService ApiService
+@inject IJSRuntime JSRuntime
+@inject GHARpe.AdminPortal.Services.AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@inject IToastService ToastService
+
+@if (isLoadingAuth)
+{
+    <div class="min-h-screen flex items-center justify-center bg-gray-50">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+            <p class="mt-4 text-gray-600">Loading ...</p>
+        </div>
+    </div>
+}
+else if (isAdmin)
+{
+    <div class="max-w-4xl mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Settings</h1>
+            <p class="text-gray-600">Manage your scraping data and system settings</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Data Management Section -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-database text-2xl text-blue-600 mr-3"></i>
+                    <h2 class="text-xl font-semibold text-gray-900">Data Management</h2>
+                </div>
+                
+                <div class="space-y-4">
+                    <!-- Purge Jobs Data -->
+                    <div class="border border-gray-200 rounded-lg p-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <h3 class="font-medium text-gray-900">Purge all Jobs</h3>
+                                <p class="text-sm text-gray-600 mt-1">Remove all scraped job data from the database</p>
+                            </div>
+                            <button @onclick="PurgeJobsData" 
+                                    @onclick:stopPropagation="true"
+                                    class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg text-sm font-medium transition-colors ml-4">
+                                Purge Jobs
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Information Section -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-info-circle text-2xl text-green-600 mr-3"></i>
+                    <h2 class="text-xl font-semibold text-gray-900">System Information</h2>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span class="text-gray-600">Application Name:</span>
+                        <span class="font-medium">GHARpe</span>
+                    </div>
+                    <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span class="text-gray-600">Version:</span>
+                        <span class="font-medium">1.0.0</span>
+                    </div>
+                    <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span class="text-gray-600">Database:</span>
+                        <span class="font-medium">SQLite</span>
+                    </div>
+                    <div class="flex justify-between items-center py-2">
+                        <span class="text-gray-600">Environment:</span>
+                        <span class="font-medium">Development</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confirmation Modal -->
+        @if (showConfirmationModal)
+        {
+            <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0;">
+                <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-2xl" style="z-index: 10000;">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-exclamation-triangle text-2xl text-red-600 mr-3"></i>
+                        <h3 class="text-lg font-semibold text-gray-900">Confirm Action</h3>
+                    </div>
+                    <p class="text-gray-600 mb-6">@confirmationMessage</p>
+                    <div class="flex space-x-3">
+                        <button @onclick="ConfirmAction" 
+                                class="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                            Confirm
+                        </button>
+                        <button @onclick="CancelAction" 
+                                class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="min-h-screen flex items-center justify-center bg-gray-50">
+        <div class="text-center">
+            <div class="text-red-600 mb-4">
+                <i class="fas fa-exclamation-triangle text-6xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">Access Denied</h2>
+            <p class="text-gray-600 mb-4">You don't have permission to access the Settings page.</p>
+            <button @onclick="GoToDashboard" class="bg-primary-600 text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition-colors">
+                Go to Dashboard
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private bool showConfirmationModal = false;
+    private string confirmationMessage = "";
+    private string pendingAction = "";
+    private bool isAdmin = false;
+    private bool isLoadingAuth = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Check authentication state
+        try
+        {
+            isAdmin = AuthStateProvider.IsAdmin;
+        }
+        catch
+        {
+            // Handle case where authentication state is not available during SSR
+            isAdmin = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                // Ensure authentication state is initialized
+                await AuthStateProvider.InitializeAsync();
+                
+                // Update admin status
+                isAdmin = AuthStateProvider.IsAdmin;
+            }
+            catch (Exception ex)
+            {
+                // Handle any errors during initialization
+                Console.WriteLine($"Error during authentication initialization: {ex.Message}");
+            }
+            finally
+            {
+                // Always set loading to false, even if there's an error
+                isLoadingAuth = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task PurgeJobsData()
+    {
+        confirmationMessage = "This will permanently delete all scraped job data from the database. This action cannot be undone. Are you sure you want to continue?";
+        pendingAction = "purgeJobsData";
+        showConfirmationModal = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+
+
+    private async Task ConfirmAction()
+    {
+        try
+        {
+            switch (pendingAction)
+            {
+                case "purgeJobsData":
+                    var success1 = await ApiService.PurgeJobsDataAsync();
+                    if (success1)
+                        await ShowSuccessMessage("Jobs data has been purged successfully.");
+                    else
+                        await ShowErrorMessage("Failed to purge jobs data.");
+                    break;
+
+            }
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorMessage($"Error: {ex.Message}");
+        }
+        finally
+        {
+            showConfirmationModal = false;
+            pendingAction = "";
+            StateHasChanged();
+        }
+    }
+
+    private async Task CancelAction()
+    {
+        showConfirmationModal = false;
+        pendingAction = "";
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ShowSuccessMessage(string message)
+    {
+        await ToastService.ShowSuccessAsync(message);
+        StateHasChanged();
+    }
+
+    private async Task ShowErrorMessage(string message)
+    {
+        await ToastService.ShowErrorAsync(message);
+        StateHasChanged();
+    }
+
+    private void GoToDashboard()
+    {
+        Navigation.NavigateTo("/");
+    }
+}

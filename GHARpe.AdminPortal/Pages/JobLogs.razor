@@ -1,0 +1,181 @@
+@page "/jobdetails"
+@using GHARpe.Shared.Models
+@using GHARpe.Shared.DTOs
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
+@using GHARpe.AdminPortal.Components.Layout
+@inject IApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@inject GHARpe.AdminPortal.Services.AuthenticationStateProvider AuthStateProvider
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Job Details</h1>
+            <p class="text-gray-600 mt-1">View details for job #@JobId</p>
+        </div>
+        <button @onclick="GoBack" 
+                class="flex items-center space-x-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Dashboard</span>
+        </button>
+    </div>
+
+    @if (job == null)
+    {
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-12">
+            <div class="flex items-center justify-center">
+                <div class="text-center">
+                    <i class="fas fa-spinner fa-spin text-4xl text-primary-600 mb-4"></i>
+                    <p class="text-gray-600">Loading job details...</p>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Job Summary -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">@job.Title</h2>
+                <span class="px-3 py-1 text-sm font-medium rounded-full @GetStatusBadgeClass(job.Status)">
+                    @job.Status
+                </span>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-briefcase text-primary-600 mr-3"></i>
+                        <div>
+                            <p class="text-sm text-gray-600">Job Type</p>
+                            <p class="text-2xl font-bold text-gray-900">@(job.Category?.Name ?? "N/A")</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-clock text-primary-600 mr-3"></i>
+                        <div>
+                            <p class="text-sm text-gray-600">Posted</p>
+                            <p class="text-lg font-semibold text-gray-900">@job.PostedDate.ToString("MM/dd/yyyy HH:mm:ss")</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-dollar-sign text-primary-600 mr-3"></i>
+                        <div>
+                            <p class="text-sm text-gray-600">Quotes</p>
+                            <p class="text-lg font-semibold text-gray-900">@job.QuotesCount</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-calendar text-primary-600 mr-3"></i>
+                        <div>
+                            <p class="text-sm text-gray-600">Posted</p>
+                            <p class="text-lg font-semibold text-gray-900">@job.PostedDate.ToString("MM/dd/yyyy HH:mm:ss")</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            @if (!string.IsNullOrEmpty(job.Description))
+            {
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-info-circle text-blue-600 mr-3"></i>
+                        <div>
+                            <h3 class="text-sm font-medium text-blue-800">Description</h3>
+                            <p class="text-sm text-blue-700 mt-1">@job.Description</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Job Details -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-xl font-semibold text-gray-900">Job Details</h2>
+            </div>
+            
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Address</h3>
+                        <p class="text-gray-900">@(job.Address ?? "Not specified")</p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Phone</h3>
+                        <p class="text-gray-900">@(job.PhoneNumber ?? "Not provided")</p>
+                    </div>
+                    
+                    @if (!string.IsNullOrEmpty(job.Notes))
+                    {
+                        <div class="md:col-span-2">
+                            <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Notes</h3>
+                            <p class="text-gray-900">@job.Notes</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int JobId { get; set; }
+
+    private JobDetailDto? job;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadJob();
+    }
+
+    private async Task LoadJob()
+    {
+        try
+        {
+            job = await ApiService.GetJobDetailAsync(JobId);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading job: {ex.Message}");
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/");
+    }
+
+
+
+    private string GetStatusBadgeClass(string status) => status switch
+    {
+        "Pending" => "bg-yellow-100 text-yellow-800",
+        "Running" => "bg-blue-100 text-blue-800",
+        "Completed" => "bg-green-100 text-green-800",
+        "Failed" => "bg-red-100 text-red-800",
+        "Stopped" => "bg-gray-100 text-gray-800",
+        _ => "bg-gray-100 text-gray-800"
+    };
+
+
+}
